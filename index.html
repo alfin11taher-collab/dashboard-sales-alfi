@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ALFI (SR JBR-BWS) - Sales Dashboard</title>
+  <meta name="theme-color" content="#090d16">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>body{background:#090d16;color:#e5e7eb}.card{background:#111827;border:1px solid #1f2937;border-radius:18px}</style>
+</head>
+<body class="min-h-screen font-sans">
+<main class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+  <header class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div><p class="text-xs font-bold uppercase tracking-widest text-emerald-400">ALFI (SR JBR-BWS)</p><h1 class="mt-1 text-2xl font-extrabold text-white sm:text-3xl">Sales Monitoring Dashboard</h1><p id="period" class="mt-1 text-sm text-slate-400">Desember 2026</p></div>
+    <div class="flex items-center gap-2"><select id="month" class="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white"></select><button id="save" class="rounded-xl bg-emerald-500 px-4 py-2 text-sm font-bold text-slate-950">Simpan</button></div>
+  </header>
+  <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <article class="card p-5"><p class="text-xs font-bold text-slate-400">GMV ACV 100%</p><h2 class="mt-2 text-xl font-extrabold text-white">Rp 206.908.135</h2><div class="mt-2 text-sm font-bold text-rose-400">34.9%</div></article>
+    <article class="card p-5"><p class="text-xs font-bold text-slate-400">GMV ACV 80%</p><h2 class="mt-2 text-xl font-extrabold text-white">Rp 205.908.135</h2><div class="mt-2 text-sm font-bold text-rose-400">43.5%</div></article>
+    <article class="card p-5"><p class="text-xs font-bold text-slate-400">Total WTU</p><h2 class="mt-2 text-xl font-extrabold text-white">120 / 168</h2><div class="mt-2 text-sm font-bold text-amber-400">71.4%</div></article>
+    <article class="card p-5"><p class="text-xs font-bold text-slate-400">Total MTU</p><h2 class="mt-2 text-xl font-extrabold text-white">65 / 97</h2><div class="mt-2 text-sm font-bold text-amber-400">67.0%</div></article>
+  </section>
+  <section class="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-3">
+    <article class="card p-5 xl:col-span-2"><h2 class="font-bold text-white">Penjualan Harian</h2><p class="mb-4 text-xs text-slate-400">Minggu 1-4</p><div class="h-72"><canvas id="dailyChart"></canvas></div></article>
+    <article class="card p-5"><h2 class="font-bold text-white">Ringkasan Mingguan</h2><p class="mb-4 text-xs text-slate-400">Total sales per minggu</p><div class="h-72"><canvas id="weekChart"></canvas></div></article>
+  </section>
+  <section class="card mt-5 p-5"><div class="mb-4 flex items-center justify-between"><h2 class="font-bold text-white">Input Sales Harian</h2><p id="dailyTotal" class="font-mono text-sm font-bold text-emerald-400"></p></div><div id="inputs" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"></div></section>
+</main>
+<script>
+const months=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+const month=document.getElementById("month");months.forEach((m,i)=>month.add(new Option(m,i)));month.value=11;
+let data=JSON.parse(localStorage.getItem("alfi-sales")||"null")||[[0,14300000,7900000,11700000,7700000,5000000,3400000],[16400000,16600000,12300000,5300000,10600000,9700000,2300000],[18900000,14400000,14500000,7100000,14400000,10500000,0],[0,0,0,0,0,0,0]];
+const rupiah=n=>"Rp "+Math.round(n).toLocaleString("id-ID"),inputs=document.getElementById("inputs"),days=["Sen","Sel","Rab","Kam","Jum","Sab","Min"];
+function renderInputs(){inputs.innerHTML="";data.forEach((week,w)=>week.forEach((value,d)=>{const label=document.createElement("label");label.className="rounded-xl border border-slate-700 bg-slate-950/40 p-3";label.innerHTML=`<span class="block text-xs text-slate-400">W${w+1} - ${days[d]}</span><input class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-sm text-white" type="number" min="0" step="100000" value="${value}" data-w="${w}" data-d="${d}">`;inputs.appendChild(label)}));inputs.querySelectorAll("input").forEach(el=>el.addEventListener("change",()=>{data[+el.dataset.w][+el.dataset.d]=Math.max(0,+el.value||0);renderChart();renderTotal()}))}
+function renderTotal(){document.getElementById("dailyTotal").textContent="Total: "+rupiah(data.flat().reduce((a,b)=>a+b,0))}
+let dailyChart,weekChart;
+function renderChart(){const flat=data.flat(),labels=[];data.forEach((_,w)=>days.forEach(d=>labels.push(`W${w+1} ${d}`)));const weeks=data.map(w=>w.reduce((a,b)=>a+b,0)/1000000);if(dailyChart)dailyChart.destroy();dailyChart=new Chart(document.getElementById("dailyChart"),{type:"line",data:{labels,datasets:[{label:"Sales (Juta Rp)",data:flat.map(v=>v/1000000),borderColor:"#34d399",backgroundColor:"rgba(52,211,153,.14)",fill:true,tension:.35}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:"#94a3b8"}}},scales:{x:{ticks:{color:"#94a3b8",maxTicksLimit:12}},y:{ticks:{color:"#94a3b8",callback:v=>v+" Jt"},grid:{color:"rgba(148,163,184,.12)"}}}}});if(weekChart)weekChart.destroy();weekChart=new Chart(document.getElementById("weekChart"),{type:"bar",data:{labels:["W1","W2","W3","W4"],datasets:[{label:"Juta Rp",data:weeks,backgroundColor:["#10b981","#06b6d4","#818cf8","#f59e0b"],borderRadius:8}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:"#94a3b8"}},y:{ticks:{color:"#94a3b8",callback:v=>v+" Jt"},grid:{color:"rgba(148,163,184,.12)"}}}}})}
+month.addEventListener("change",()=>document.getElementById("period").textContent=months[month.value]+" 2026");document.getElementById("save").addEventListener("click",()=>{localStorage.setItem("alfi-sales",JSON.stringify(data));const b=document.getElementById("save");b.textContent="Tersimpan";setTimeout(()=>b.textContent="Simpan",1200)});renderInputs();renderTotal();renderChart();
+</script>
+</body>
+</html>
